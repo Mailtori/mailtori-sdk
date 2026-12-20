@@ -16,3 +16,4 @@ src.xml
 # OS & Editor files
 .DS_Store
 *.log
+scripts/
