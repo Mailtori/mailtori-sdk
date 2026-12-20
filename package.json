@@ -15,6 +15,14 @@
       "default": "./dist/index.js"
     }
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mailtori/mailtori-sdk.git"
+  },
+  "homepage": "https://github.com/Mailtori/mailtori-sdk/blob/main/README.md",
+  "bugs": {
+    "url": "https://github.com/Mailtori/mailtori-sdk/issues"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "bun test",
