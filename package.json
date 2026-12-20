@@ -1,0 +1,33 @@
+{
+  "name": "@mailtori/sdk",
+  "version": "0.0.1",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "bun test",
+    "docs:install": "cd tools/docs && bun install",
+    "docs": "tools/docs/node_modules/.bin/typedoc"
+  },
+  "dependencies": {
+    "postal-mime": "^4.2.1"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "@types/nodemailer": "^8.0.2",
+    "nodemailer": "^10.6.4",
+    "typescript": "^7.0.2"
+  }
+}

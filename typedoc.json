@@ -1,0 +1,43 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  // "name": "Mailtori SDK Documentation",
+  "entryPoints": ["src/index.ts"],
+  "out": "docs",
+  "readme": "README.md",
+  "includeVersion": true,
+  "excludePrivate": true,
+  "excludeInternal": true,
+  "excludeExternals": true,
+  "hideGenerator": true,
+  "navigationLinks": {
+    "API Reference": "https://docs.mailtori.dev",
+    "GitHub": "https://github.com/Mailtori"
+  },
+  "sidebarLinks": {
+    "Support & Status": "https://mailtori.dev"
+  },
+  "navigation": {
+    "includeCategories": true,
+    "includeGroups": true
+  },
+  "categorizeByGroup": false,
+  "kindSortOrder": ["Class", "Interface", "TypeAlias", "Function", "Variable"],
+  "externalSymbolLinkMappings": {
+    "typescript": {
+      "AbortSignal": "https://mozilla.org"
+    }
+  },
+  "highlightLanguages": [
+    "bash",
+    "console",
+    "css",
+    "dotenv",
+    "html",
+    "javascript",
+    "json",
+    "jsonc",
+    "json5",
+    "tsx",
+    "typescript"
+  ]
+}
