@@ -1,0 +1,489 @@
+/* Mailtori — TypeDoc 0.28 default-theme enhancements.
+ * No third-party fonts, plugins, or additional JavaScript.
+ * The --mt-* tokens are the only brand-specific values.
+ */
+
+:root {
+  --mt-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mt-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --mt-radius: 12px;
+
+  --mt-bg: #ffffff;
+  --mt-surface: #f4f4f5;
+  --mt-surface-raised: #ffffff;
+  --mt-code: #f4f4f5;
+  --mt-text: #09090b;
+  --mt-muted: #52525b;
+  --mt-border: #e4e4e7;
+  --mt-brand: #e05a00;
+  --mt-dot: #e4e4e7;
+  /* Darker orange provides WCAG AA contrast for white text and links. */
+  --mt-accent: #c2410c;
+  --mt-accent-hover: #9a3412;
+  --mt-accent-soft: #fff1e7;
+  --mt-on-accent: #ffffff;
+  --mt-shadow: 0 4px 20px rgb(9 9 11 / 5%);
+  --mt-dialog-shadow: 0 20px 60px rgb(9 9 11 / 18%);
+  --mt-overlay: rgb(9 9 11 / 35%);
+
+  /* Map native TypeDoc tokens without overriding its type/syntax colors. */
+  --color-background: var(--mt-bg);
+  --color-background-secondary: var(--mt-surface);
+  --color-accent: var(--mt-border);
+  --color-text: var(--mt-text);
+  --color-text-aside: var(--mt-muted);
+  --color-link: var(--mt-accent);
+}
+
+:root[data-theme="dark"] {
+  --mt-bg: #0a0a0c;
+  --mt-surface: #111114;
+  --mt-surface-raised: #16161a;
+  --mt-code: #111114;
+  --mt-text: #fafafa;
+  --mt-muted: #a1a1aa;
+  --mt-border: #26262c;
+  --mt-brand: #f6821f;
+  --mt-dot: #1e1e24;
+  --mt-accent: #f6821f;
+  --mt-accent-hover: #ff983f;
+  --mt-accent-soft: #2b1d14;
+  --mt-on-accent: #0a0a0c;
+  --mt-shadow: 0 4px 24px rgb(0 0 0 / 12%);
+  --mt-dialog-shadow: 0 24px 64px rgb(0 0 0 / 50%);
+  --mt-overlay: rgb(0 0 0 / 56%);
+}
+
+/* TypeDoc's OS/automatic setting must follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) {
+    --mt-bg: #0a0a0c;
+    --mt-surface: #111114;
+    --mt-surface-raised: #16161a;
+    --mt-code: #111114;
+    --mt-text: #fafafa;
+    --mt-muted: #a1a1aa;
+    --mt-border: #26262c;
+    --mt-brand: #f6821f;
+    --mt-dot: #1e1e24;
+    --mt-accent: #f6821f;
+    --mt-accent-hover: #ff983f;
+    --mt-accent-soft: #2b1d14;
+    --mt-on-accent: #0a0a0c;
+    --mt-shadow: 0 4px 24px rgb(0 0 0 / 12%);
+    --mt-dialog-shadow: 0 24px 64px rgb(0 0 0 / 50%);
+    --mt-overlay: rgb(0 0 0 / 56%);
+  }
+}
+
+body {
+  font-family: var(--mt-font);
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--mt-text);
+  background: var(--mt-bg);
+  font-feature-settings: "cv02", "cv03", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:where(a, button, input, select, summary):focus-visible {
+  outline: 2px solid var(--mt-brand);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--mt-accent-soft);
+  color: var(--mt-text);
+}
+
+/* Keep the native toolbar's positioning and mobile menu. */
+.tsd-page-toolbar {
+  background: var(--mt-bg);
+  border-bottom: 1px solid var(--mt-border);
+  box-shadow: none;
+}
+
+.tsd-page-toolbar .title {
+  font-weight: 750;
+  font-size: 1rem;
+  letter-spacing: -0.025em;
+  color: var(--mt-text);
+}
+
+#tsd-toolbar-links a {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--mt-muted);
+}
+
+#tsd-toolbar-links a:hover {
+  color: var(--mt-accent);
+}
+
+.container-main {
+  max-width: 1480px;
+}
+
+.col-content {
+  min-width: 0;
+}
+
+.tsd-page-title {
+  margin-bottom: 1.5rem;
+}
+
+.tsd-page-title h1 {
+  font-size: clamp(1.65rem, 3vw, 2.35rem);
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+  font-weight: 730;
+  overflow-wrap: anywhere;
+}
+
+.tsd-breadcrumb {
+  font-size: 0.82rem;
+  color: var(--mt-muted);
+}
+
+/* Native navigation, settings, and on-page contents. No layout overrides. */
+.tsd-navigation {
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.tsd-navigation a {
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+}
+
+.tsd-navigation a:hover {
+  background-color: var(--mt-surface);
+  color: var(--mt-accent);
+}
+
+.tsd-navigation a.current,
+.tsd-navigation .current > a,
+.tsd-navigation a[aria-current="page"] {
+  background-color: var(--mt-accent-soft);
+  color: var(--mt-accent);
+  font-weight: 650;
+}
+
+.tsd-navigation .tsd-accordion-summary h3 {
+  color: var(--mt-text);
+  font-size: 0.88rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.tsd-navigation .settings-label {
+  color: var(--mt-muted);
+}
+
+#tsd-theme {
+  font: inherit;
+  background: var(--mt-surface);
+  color: var(--mt-text);
+  border: 1px solid var(--mt-border);
+  border-radius: 7px;
+  padding: 0.25rem 0.5rem;
+}
+
+/* Search remains TypeDoc's own keyboard-accessible dialog. */
+#tsd-search {
+  color: var(--mt-text);
+  background: var(--mt-surface-raised);
+  border: 1px solid var(--mt-border);
+  border-radius: 14px;
+  box-shadow: var(--mt-dialog-shadow);
+  max-width: calc(100vw - 2rem);
+}
+
+#tsd-search::backdrop {
+  background: var(--mt-overlay);
+}
+
+#tsd-search-input {
+  background: var(--mt-surface);
+  color: var(--mt-text);
+  border-color: var(--mt-border);
+  font-family: var(--mt-font);
+}
+
+#tsd-search-input::placeholder {
+  color: var(--mt-muted);
+}
+
+#tsd-search-results a:hover,
+#tsd-search-results [aria-selected="true"] {
+  background: var(--mt-accent-soft);
+}
+
+/* Content and reference typography. */
+.tsd-typography {
+  color: var(--mt-text);
+  line-height: 1.7;
+}
+
+.tsd-typography :is(h1, h2, h3, h4), .tsd-panel :is(h2, h3, h4) {
+  letter-spacing: -0.025em;
+  line-height: 1.35;
+  color: var(--mt-text);
+}
+
+.tsd-typography h2 {
+  font-size: 1.45rem;
+  margin-top: 2.25rem;
+}
+
+.tsd-typography h3 {
+  font-size: 1.1rem;
+  margin-top: 1.75rem;
+}
+
+.tsd-typography p,
+.tsd-typography li {
+  overflow-wrap: anywhere;
+}
+
+.tsd-typography a:not(.mt-button, .mt-guide-card, .tsd-anchor-icon) {
+  text-underline-offset: 3px;
+}
+
+.tsd-typography a:not(.mt-button, .mt-guide-card, .tsd-anchor-icon):hover {
+  text-decoration: underline;
+}
+
+.tsd-panel {
+  min-width: 0;
+}
+
+.tsd-sources {
+  color: var(--mt-muted);
+  font-size: 0.8rem;
+}
+
+.tsd-typography blockquote {
+  margin: 1.25rem 0;
+  padding: 0.65rem 1rem;
+  background: var(--mt-accent-soft);
+  border-inline-start: 3px solid var(--mt-accent);
+  border-radius: 0 8px 8px 0;
+  color: var(--mt-text);
+}
+
+/* Use native Shiki colors; only the presentation of code is changed. */
+code, pre, .tsd-signature {
+  font-family: var(--mt-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tsd-typography :not(pre) > code {
+  background: var(--mt-code);
+  border: 1px solid var(--mt-border);
+  border-radius: 5px;
+  padding: 0.08em 0.35em;
+  font-size: 0.86em;
+  overflow-wrap: anywhere;
+}
+
+.tsd-typography pre {
+  border: 1px solid var(--mt-border);
+  border-radius: var(--mt-radius);
+  background: var(--mt-code);
+  padding: 1rem 1.1rem;
+  margin: 1rem 0 1.5rem;
+  font-size: 0.83rem;
+  line-height: 1.65;
+  overflow-x: auto;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.tsd-typography pre > code {
+  padding: 0;
+  font-size: inherit;
+  background: transparent;
+  white-space: pre;
+}
+
+.tsd-typography pre button {
+  font-family: var(--mt-font);
+  color: var(--mt-muted);
+  background: var(--mt-surface-raised);
+  border: 1px solid var(--mt-border);
+  border-radius: 6px;
+}
+
+.tsd-typography pre button:hover,
+.tsd-typography pre button:focus-visible {
+  color: var(--mt-accent);
+}
+
+.tsd-signature {
+  border: 1px solid var(--mt-border);
+  border-radius: 8px;
+  background: var(--mt-code);
+  padding: 0.75rem 0.9rem;
+  font-size: 0.83rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.tsd-typography table {
+  width: 100%;
+  margin: 1.25rem 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--mt-border);
+  border-radius: 10px;
+  background: var(--mt-bg);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.tsd-typography :is(th, td) {
+  padding: 0.75rem 0.85rem;
+  border: 0;
+  border-bottom: 1px solid var(--mt-border);
+  vertical-align: top;
+  text-align: left;
+}
+
+.tsd-typography th {
+  background: var(--mt-surface);
+  color: var(--mt-text);
+  font-weight: 650;
+}
+
+.tsd-typography tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Dedicated documentation homepage. */
+.mt-home-hero {
+  background-image:
+    radial-gradient(var(--mt-dot) 1px, transparent 1px),
+    linear-gradient(140deg, var(--mt-accent-soft), var(--mt-surface));
+  background-size: 20px 20px, auto;
+  background-color: var(--mt-surface);
+  border: 1px solid var(--mt-border);
+  border-radius: 17px;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  margin: 0 0 2rem;
+  box-shadow: var(--mt-shadow);
+}
+
+.mt-home-hero .mt-hero-title {
+  max-width: 20ch;
+  margin: 0 0 0.9rem;
+  font-size: clamp(2rem, 4vw, 3.15rem);
+  font-weight: 760;
+  letter-spacing: -0.055em;
+  line-height: 1.1;
+}
+
+.mt-home-hero p {
+  max-width: 58ch;
+  color: var(--mt-muted);
+  font-size: 1rem;
+  margin: 0 0 1.4rem;
+}
+
+.mt-home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.mt-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 0.55rem 1rem;
+  border-radius: 8px;
+  border: 1px solid var(--mt-border);
+  font-size: 0.875rem;
+  font-weight: 650;
+  text-decoration: none;
+  color: var(--mt-text);
+  background: var(--mt-surface-raised);
+}
+
+.mt-button-primary {
+  background: var(--mt-accent);
+  border-color: var(--mt-accent);
+  color: var(--mt-on-accent);
+}
+
+.mt-button:hover {
+  border-color: var(--mt-accent);
+  color: var(--mt-accent);
+  background: var(--mt-bg);
+  text-decoration: none;
+}
+
+.mt-button-primary:hover {
+  background: var(--mt-accent-hover);
+  border-color: var(--mt-accent-hover);
+  color: var(--mt-on-accent);
+}
+
+.mt-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0 2rem;
+}
+
+.mt-guide-card {
+  display: block;
+  padding: 1.05rem 1.15rem;
+  border: 1px solid var(--mt-border);
+  border-radius: var(--mt-radius);
+  color: var(--mt-text);
+  background: var(--mt-surface-raised);
+  text-decoration: none;
+}
+
+.mt-guide-card strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-weight: 670;
+  color: var(--mt-text);
+}
+
+.mt-guide-card span {
+  display: block;
+  color: var(--mt-muted);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.mt-guide-card:hover {
+  border-color: var(--mt-accent);
+  background: var(--mt-accent-soft);
+  text-decoration: none;
+}
+
+.mt-guide-card:hover strong {
+  color: var(--mt-accent);
+}
+
+@media (max-width: 768px) {
+  body { font-size: 14px; }
+  .mt-home-hero { padding: 1.25rem; border-radius: 12px; }
+  .tsd-typography pre { padding: 0.85rem; font-size: 0.8rem; }
+  .tsd-typography :is(th, td) { padding: 0.5rem; }
+  .mt-button { min-height: 44px; }
+}
+
+/* Native focus/scroll behavior is retained; respect reduced-motion settings. */
+@media (prefers-reduced-motion: reduce) {
+  .mt-button, .mt-guide-card { transition: none; }
+}

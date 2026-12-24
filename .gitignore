@@ -1,13 +1,14 @@
-# Environment variables (contains secrets)
+
+# Environment variables
 .env
 .env.*
 
 # Dependencies
 node_modules/
 
-# Build output & generated docs (rebuilt via scripts)
-dist/
-docs/
+# Generated output
+/dist/
+/docs/
 
 # Generated context bundles
 sdk.xml
@@ -16,5 +17,9 @@ src.xml
 # OS & Editor files
 .DS_Store
 *.log
-scripts/
-*wrangler*
+
+# Local root scripts
+/local-scripts/
+
+# Cloudflare local cache
+.wrangler/
