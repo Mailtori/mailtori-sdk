@@ -25,9 +25,13 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "bun test",
-    "docs:install": "cd tools/docs && bun install",
-    "docs": "tools/docs/node_modules/.bin/typedoc"
+    "test": "bun test ./test",
+    "docs:install": "cd tools/docs && bun install --frozen-lockfile",
+    "docs": "node tools/docs/scripts/build.mjs",
+    "docs:strict": "node tools/docs/scripts/build.mjs --strict",
+    "docs:validate": "node tools/docs/scripts/validate.mjs",
+    "docs:test": "node --test tools/docs/scripts/*.test.mjs",
+    "deploy": "bun run build && bunx wrangler deploy"
   },
   "dependencies": {
     "postal-mime": "^4.2.1"

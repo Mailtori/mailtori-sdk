@@ -55,18 +55,31 @@ function combineSignals(
 }
 
 /**
- * Client for provisioning ephemeral Mailtori inboxes and extracting
- * parsed email payloads, OTP codes, and verification links.
+ * Client for creating disposable Mailtori inboxes, waiting for emails, and
+ * retrieving parsed messages, verification codes, and action links.
+ *
+ * @category Client
+ *
+ * @remarks
+ * All requests use Bearer API key authentication. Reuse the client for multiple
+ * operations; inbox isolation is handled by the API.
+ *
+ * Fetch failures, request timeouts, and cancellation that reject the fetch
+ * are wrapped in {@link TestInboxError} with status `0` and code
+ * `NETWORK_ERROR`. HTTP 408 responses instead produce {@link WaitTimeoutError}.
+ * Unrecognized HTTP 429 codes are mapped to {@link ConcurrencyLimitError}.
+ * Failures while decoding a successful response body may propagate directly.
  *
  * @example
  * ```ts
  * const client = new TestInboxClient({
  *   baseUrl: "https://api.mailtori.dev",
- *   apiKey: "ti_live_...",
+ *   apiKey: process.env.MAILTORI_API_KEY!,
  * });
  *
  * const inbox = await client.createInbox();
- * const delivery = await client.extract(inbox.id, { wait: "15s" });
+ * // Trigger your application's verification email to inbox.email.
+ * const delivery = await client.waitForEmail(inbox.id, { timeout: 30_000 });
  * console.log(delivery.email.extracted.otp?.code);
  * ```
  */
@@ -77,10 +90,11 @@ export class TestInboxClient {
   private readonly fetchImpl: typeof globalThis.fetch;
 
   /**
-   * Initializes a new {@link TestInboxClient} instance.
+   * Creates a client with the supplied connection and authentication settings.
    *
-   * @param options - Connection settings including `baseUrl`, `apiKey`, and optional timeout or custom `fetch`.
-   * @throws {Error} If `baseUrl` or `apiKey` is empty or whitespace.
+   * @category Configuration
+   * @param options - API base URL, secret key, optional HTTP timeout, and optional custom fetch implementation.
+   * @throws {Error} If the base URL or API key is empty or whitespace-only.
    */
   constructor(options: TestInboxClientOptions) {
     if (!options.baseUrl.trim()) {
@@ -96,13 +110,21 @@ export class TestInboxClient {
   }
 
   /**
-   * Provisions a new ephemeral inbox and acquires a concurrent stream slot
+   * Provisions a new disposable inbox and acquires a concurrent stream slot
    * for the authenticated tenant.
    *
-   * @returns The newly provisioned {@link Inbox} containing its `id` and routable `email` address.
-   * @throws {AuthError} If the API key is missing, invalid, expired, or revoked (`HTTP 401`).
-   * @throws {ConcurrencyLimitError} If the tenant's parallel active inbox limit is reached (`HTTP 429`).
-   * @throws {TestInboxError} For network failures or unexpected server errors.
+   * @category Inboxes
+   * @returns The new {@link Inbox}, including its ID and routable email address.
+   * @throws {@link AuthError} When authentication fails (HTTP 401).
+   * @throws {@link ConcurrencyLimitError} When the concurrency limit is reached.
+   * @throws {@link DailyInboxLimitError} When the daily inbox creation limit is reached.
+   * @throws {@link TestInboxError} For other API or transport failures.
+   *
+   * @example
+   * ```ts
+   * const inbox = await client.createInbox();
+   * // Use inbox.email as the recipient in your sign-up test.
+   * ```
    */
   async createInbox(): Promise<Inbox> {
     const res = await this.request("/v1/inboxes", { method: "POST" });
@@ -111,19 +133,35 @@ export class TestInboxClient {
   }
 
   /**
-   * Long-polls the specified inbox until a matching email arrives or the timeout elapses.
+   * Waits for an email matching the supplied inbox and optional time filter.
    *
-   * Automatically extends the underlying HTTP request timeout by 5,000 ms beyond `options.timeout`
-   * to prevent client-side aborts before the server responds.
+   * @category Emails & Extraction
    *
-   * @param inboxId - Target inbox identifier.
-   * @param options - Optional wait timeout (in milliseconds), ISO-8601 `since` filter, and `AbortSignal`.
-   * @returns The matched email delivery payload, including parsed semantics and optional quota warnings.
-   * @throws {NotFoundError} If `inboxId` does not exist or belongs to another tenant.
-   * @throws {WaitTimeoutError} If no email arrives before the timeout expires.
-   * @throws {MessageLimitError} If the inbox has exceeded its hard message limit.
-   * @throws {AuthError} If the API key is invalid or revoked.
-   * @throws {TestInboxError} If the request is aborted, fails over the network, or returns an unexpected status.
+   * @remarks
+   * The timeout in `options.timeout` is the server-side wait duration in
+   * milliseconds. If provided, the SDK uses that duration plus 5,000 ms
+   * as its HTTP fetch timeout; otherwise it uses the client's configured timeout.
+   * A caller-provided signal can cancel the pending fetch.
+   *
+   * @param inboxId - ID of the inbox to monitor.
+   * @param options - Optional server-side timeout, `since` filter, and cancellation signal.
+   * @returns A matching {@link EmailDelivery}, including parsed content and any quota warning.
+   * @throws {@link NotFoundError} If the API cannot find the requested resource (HTTP 404).
+   * @throws {@link WaitTimeoutError} If the API returns HTTP 408.
+   * @throws {@link MessageLimitError} When the inbox reaches its hard message limit.
+   * @throws {@link AuthError} When authentication fails.
+   * @throws {@link TestInboxError} For fetch cancellation, client-side timeout, or other API or transport failures.
+   *
+   * @example Ignore emails from earlier test runs
+   * ```ts
+   * const since = new Date().toISOString();
+   * // Trigger a verification email to the inbox after capturing since.
+   * const delivery = await client.waitForEmail(inbox.id, {
+   *   since,
+   *   timeout: 20_000,
+   * });
+   * const otp = delivery.email.extracted.otp?.code;
+   * ```
    */
   async waitForEmail(
     inboxId: string,
@@ -156,19 +194,31 @@ export class TestInboxClient {
   }
 
   /**
-   * Retrieves the latest email from an inbox along with parsed OTP codes, action links, and metadata.
+   * Retrieves the latest parsed email and its extracted verification codes and action links.
    *
-   * When `options.wait` is specified, the HTTP request timeout automatically expands to at least
-   * the parsed wait duration plus 5,000 ms to avoid premature client aborts.
+   * @category Emails & Extraction
    *
-   * @param inboxId - Target inbox identifier.
-   * @param options - Optional wait duration (e.g., `5000`, `"10s"`, `"500ms"`) and `AbortSignal`.
-   * @returns The email delivery payload containing extracted semantics and optional quota warnings.
-   * @throws {NotFoundError} If `inboxId` does not exist or no email is available when `wait` is omitted.
-   * @throws {WaitTimeoutError} If `wait` elapses before an email arrives.
-   * @throws {MessageLimitError} If the inbox has exceeded its hard message limit.
-   * @throws {AuthError} If the API key is invalid or revoked.
-   * @throws {TestInboxError} If the request is aborted, fails over the network, or returns an unexpected status.
+   * @remarks
+   * Omit `wait` for an immediate retrieval or provide a wait duration.
+   * Numeric durations are in milliseconds; strings such as `"10s"` and `"500ms"`
+   * are also supported. When the duration can be parsed, the HTTP fetch timeout
+   * is the greater of the configured client timeout and the wait duration plus
+   * 5,000 ms. The API determines whether a given wait value is valid.
+   *
+   * @param inboxId - ID of the target inbox.
+   * @param options - Optional wait duration and cancellation signal.
+   * @returns An {@link EmailDelivery} containing parsed email content and optional quota metadata.
+   * @throws {@link NotFoundError} If the API returns HTTP 404, including when no email is available for an immediate retrieval.
+   * @throws {@link WaitTimeoutError} If the API returns HTTP 408.
+   * @throws {@link MessageLimitError} When the inbox reaches its hard message limit.
+   * @throws {@link AuthError} When authentication fails.
+   * @throws {@link TestInboxError} For fetch cancellation, client-side timeout, or other API or transport failures.
+   *
+   * @example Extract a verification link
+   * ```ts
+   * const delivery = await client.extract(inbox.id, { wait: "15s" });
+   * const link = delivery.email.extracted.primary_action?.url;
+   * ```
    */
   async extract(
     inboxId: string,
@@ -201,13 +251,21 @@ export class TestInboxClient {
   }
 
   /**
-   * Fetches current concurrency, message quota limits, and billing status for the authenticated tenant.
+   * Retrieves the authenticated tenant's usage, quota limits, and account status.
    *
-   * @param inboxId - Optional inbox identifier to include per-inbox message consumption and grace buffer metrics.
-   * @returns Tenant-wide usage summary and optional inbox-specific quota details.
-   * @throws {NotFoundError} If `inboxId` is provided but does not exist or belongs to another tenant.
-   * @throws {AuthError} If the API key is invalid or revoked.
-   * @throws {TestInboxError} If the network request fails or the API returns an unexpected error.
+   * @category Usage & Quotas
+   * @param inboxId - Optional inbox ID to include its message quota and consumption.
+   * @returns A {@link TenantUsageSummary}, with inbox-specific details when available.
+   * @throws {@link NotFoundError} If the API cannot find the requested inbox.
+   * @throws {@link AuthError} When authentication fails.
+   * @throws {@link TestInboxError} For other API or transport failures.
+   *
+   * @example
+   * ```ts
+   * const usage = await client.getUsage(inbox.id);
+   * console.log(usage.daily_inboxes.remaining);
+   * console.log(usage.inbox?.received_count);
+   * ```
    */
   async getUsage(inboxId?: string): Promise<TenantUsageSummary> {
     const query = inboxId ? `?inboxId=${encodeURIComponent(inboxId)}` : "";
@@ -217,13 +275,23 @@ export class TestInboxClient {
   }
 
   /**
-   * Lists all active and revoked API keys associated with the authenticated tenant.
+   * Lists active and revoked API key metadata for the authenticated tenant.
    *
-   * Secret key material is masked; only key metadata and prefixes are returned.
+   * @category API Keys
    *
-   * @returns Array of API key summaries, including expiration, revocation, and usage timestamps.
-   * @throws {AuthError} If the API key is invalid or revoked.
-   * @throws {TestInboxError} If the network request fails or the API returns an unexpected error.
+   * @remarks
+   * The response contains key identifiers, prefixes, and lifecycle metadata,
+   * not plaintext API key secrets.
+   *
+   * @returns An array of {@link ApiKeySummary} records.
+   * @throws {@link AuthError} When authentication fails.
+   * @throws {@link TestInboxError} For other API or transport failures.
+   *
+   * @example
+   * ```ts
+   * const keys = await client.listApiKeys();
+   * const currentKey = keys.find((key) => key.is_current);
+   * ```
    */
   async listApiKeys(): Promise<ApiKeySummary[]> {
     const res = await this.request("/v1/auth/keys", { method: "GET" });
@@ -234,13 +302,23 @@ export class TestInboxClient {
   /**
    * Issues a new API key for the authenticated tenant.
    *
-   * The plaintext secret `key` is returned only in this response and cannot be retrieved again.
+   * @category API Keys
    *
-   * @param name - Human-readable label for identifying the API key.
-   * @param options - Optional configuration including an ISO-8601 `expiresAt` timestamp.
-   * @returns The newly created API key record containing the full secret `key` value.
-   * @throws {AuthError} If the authenticating API key is invalid or revoked.
-   * @throws {TestInboxError} If validation fails, the network request errors, or the API returns an unexpected status.
+   * @remarks
+   * The response contains the plaintext secret. Store it securely when received;
+   * it cannot be recovered through the key listing endpoint.
+   *
+   * @param name - Human-readable key name.
+   * @param options - Optional expiration timestamp, expressed as an ISO-8601 string.
+   * @returns An {@link IssuedApiKey} record containing the secret and metadata.
+   * @throws {@link AuthError} When authentication fails.
+   * @throws {@link TestInboxError} For validation, quota, or other API or transport failures.
+   *
+   * @example
+   * ```ts
+   * const issued = await client.createApiKey("CI integration");
+   * // Store issued.key in your CI secret manager; do not log it.
+   * ```
    */
   async createApiKey(
     name: string,
@@ -258,19 +336,31 @@ export class TestInboxClient {
   }
 
   /**
-   * Immediately revokes an existing API key by its identifier.
+   * Revokes an API key by its identifier.
    *
-   * Once revoked, any subsequent requests authenticated with this key fail with `AuthError`.
+   * @category API Keys
    *
-   * @param keyId - Unique identifier of the API key to revoke.
-   * @returns Object containing the revoked key `id` and ISO-8601 `revoked_at` timestamp.
-   * @throws {NotFoundError} If `keyId` does not exist or belongs to another tenant.
-   * @throws {AuthError} If the authenticating API key is invalid or already revoked.
-   * @throws {TestInboxError} If the network request fails or the API returns an unexpected error.
+   * @remarks
+   * Subsequent requests using the revoked key can no longer authenticate.
+   * Ensure other integrations have migrated to a replacement key before revocation.
+   *
+   * @param keyId - ID of the key to revoke, not its plaintext secret.
+   * @returns The revoked key ID and the revocation timestamp.
+   * @throws {@link NotFoundError} If the API cannot find the requested key.
+   * @throws {@link AuthError} When authentication fails.
+   * @throws {@link TestInboxError} For other API or transport failures.
+   *
+   * @example
+   * ```ts
+   * await client.revokeApiKey(keyId);
+   * ```
    */
-  async revokeApiKey(
-    keyId: string,
-  ): Promise<{ id: string; revoked_at: string }> {
+  async revokeApiKey(keyId: string): Promise<{
+    /** Unique identifier of the revoked API key. */
+    id: string;
+    /** ISO-8601 timestamp when the API key was revoked. */
+    revoked_at: string;
+  }> {
     const res = await this.request(
       `/v1/auth/keys/${encodeURIComponent(keyId)}`,
       { method: "DELETE" },

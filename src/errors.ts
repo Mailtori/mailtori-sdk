@@ -1,8 +1,25 @@
 /**
- * Base error class thrown for all Mailtori API, HTTP, and network failures.
+ * Base error class for SDK-mapped API and transport failures.
  *
- * Inspect `status` (`0` for network-level failures) and `code` to programmatically
- * handle error conditions.
+ * @category Errors
+ *
+ * @remarks
+ * Inspect `status` and `code` to handle errors programmatically.
+ * A status of `0` and code `NETWORK_ERROR` indicate a rejected fetch,
+ * including cancellation or a client-side timeout. The original fetch error
+ * is accessible through the inherited `cause` property when available.
+ *
+ * @example
+ * ```ts
+ * try {
+ *   await client.waitForEmail(inbox.id);
+ * } catch (error) {
+ *   if (error instanceof TestInboxError) {
+ *     console.error(error.status, error.code);
+ *   }
+ *   throw error;
+ * }
+ * ```
  */
 export class TestInboxError extends Error {
   /** HTTP status code returned by the API, or `0` for network/transport failures. */
@@ -36,7 +53,14 @@ export class TestInboxError extends Error {
 }
 
 /**
- * Thrown when authentication fails due to a missing, invalid, expired, or revoked API key (HTTP 401).
+ * The API rejected authentication (HTTP 401).
+ *
+ * @category Errors
+ *
+ * @remarks
+ * Check that the configured API key is valid, has not expired, and has not
+ * been revoked. Retrying with the same invalid credentials will not resolve
+ * the problem.
  */
 export class AuthError extends TestInboxError {
   /**
@@ -52,7 +76,13 @@ export class AuthError extends TestInboxError {
 }
 
 /**
- * Thrown when a requested inbox, email, or API key does not exist or belongs to another tenant (HTTP 404).
+ * The requested resource could not be found (HTTP 404).
+ *
+ * @category Errors
+ *
+ * @remarks
+ * Check the inbox or key identifier and the authenticated tenant.
+ * An immediate email retrieval may also fail if no message is available.
  */
 export class NotFoundError extends TestInboxError {
   /**
@@ -73,7 +103,14 @@ export class NotFoundError extends TestInboxError {
 }
 
 /**
- * Thrown when `waitForEmail` or `extract` elapses without receiving a matching email (HTTP 408).
+ * The API returned HTTP 408 while waiting for an email.
+ *
+ * @category Errors
+ *
+ * @remarks
+ * This differs from a client-side fetch timeout, which is represented by
+ * `TestInboxError` with code `NETWORK_ERROR`. Check whether the application
+ * actually sent the email before increasing the wait duration.
  */
 export class WaitTimeoutError extends TestInboxError {
   /**
@@ -94,7 +131,14 @@ export class WaitTimeoutError extends TestInboxError {
 }
 
 /**
- * Thrown when the tenant exceeds its maximum allowed concurrent active inboxes or wait requests (HTTP 429).
+ * The API returned HTTP 429 with a concurrency or otherwise unrecognized quota code.
+ *
+ * @category Errors
+ *
+ * @remarks
+ * The SDK maps HTTP 429 responses to this class except when the response code
+ * identifies the inbox message limit or daily inbox creation limit.
+ * When available, the error includes the current active count and limit.
  */
 export class ConcurrencyLimitError extends TestInboxError {
   /** Current number of active concurrent inbox streams held by the tenant. */
@@ -133,7 +177,13 @@ export class ConcurrencyLimitError extends TestInboxError {
 }
 
 /**
- * Thrown when an inbox exceeds its hard message cap (`limit + grace_limit`) (`HTTP 429`).
+ * The inbox reached its hard message quota (HTTP 429, `INBOX_MESSAGE_LIMIT_EXCEEDED`).
+ *
+ * @category Errors
+ *
+ * @remarks
+ * Quota information is available when supplied by the API. A grace limit
+ * represents the hard ceiling, not an additional amount to add to the base limit.
  */
 export class MessageLimitError extends TestInboxError {
   /** Total number of messages received by the inbox. */
@@ -182,16 +232,28 @@ export class MessageLimitError extends TestInboxError {
 }
 
 /**
- * Thrown when the tenant exceeds its daily inbox creation quota (`HTTP 429`).
+ * The tenant reached its daily inbox creation quota (HTTP 429, `DAILY_INBOX_LIMIT_EXCEEDED`).
+ *
+ * @category Errors
+ *
+ * @remarks
+ * Inspect the quota details and reset timestamp when available before deciding
+ * whether to retry or adjust the test's inbox usage.
  */
 export class DailyInboxLimitError extends TestInboxError {
   /** Number of inboxes created by the tenant in the current UTC day. */
   readonly used?: number;
   /** Maximum inboxes allowed per UTC day on the tenant's plan. */
   readonly limit?: number;
-  /** ISO-8601 UTC midnight timestamp when the daily quota resets. */
+  /** ISO-8601 timestamp supplied by the API for the next daily quota reset. */
   readonly resetsAt?: string;
 
+  /**
+   * Creates a new daily inbox limit error.
+   *
+   * @param message - Description of the quota failure.
+   * @param options - Optional error code, quota details (`used`, `limit`, `resets_at`), and cause.
+   */
   constructor(
     message: string,
     options?: {

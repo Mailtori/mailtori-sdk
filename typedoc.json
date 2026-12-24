@@ -1,32 +1,89 @@
 {
   "$schema": "https://typedoc.org/schema.json",
-  // "name": "Mailtori SDK Documentation",
+  "name": "Mailtori SDK",
   "entryPoints": ["src/index.ts"],
   "out": "docs",
-  "readme": "README.md",
+  "readme": "tools/docs/content/introduction.md",
+  "alwaysCreateEntryPointModule": false,
+  "projectDocuments": [
+    "tools/docs/content/installation.md",
+    "tools/docs/content/quickstart.md",
+    "tools/docs/content/configuration.md",
+    "tools/docs/content/guides/creating-inboxes.md",
+    "tools/docs/content/guides/otp-verification.md",
+    "tools/docs/content/guides/magic-links.md",
+    "tools/docs/content/guides/timeouts.md",
+    "tools/docs/content/guides/error-handling.md",
+    "tools/docs/content/guides/usage-limits.md",
+    "tools/docs/content/guides/api-keys.md"
+  ],
   "includeVersion": true,
+
   "excludePrivate": true,
   "excludeInternal": true,
   "excludeExternals": true,
+  "excludeNotDocumented": false,
+
   "hideGenerator": true,
+  "customCss": "tools/docs/theme/custom.css",
+  "lightHighlightTheme": "light-plus",
+  "darkHighlightTheme": "dark-plus",
+  "markdownItOptions": { "html": true },
+  "cacheBust": true,
+  "searchInComments": true,
+  "searchInDocuments": true,
+
   "navigationLinks": {
-    "API Reference": "https://docs.mailtori.dev",
-    "GitHub": "https://github.com/Mailtori"
+    "Mailtori": "https://mailtori.dev",
+    "GitHub": "https://github.com/Mailtori/mailtori-sdk"
   },
   "sidebarLinks": {
     "Support & Status": "https://mailtori.dev"
   },
+
   "navigation": {
     "includeCategories": true,
-    "includeGroups": true
+    "includeGroups": false
   },
   "categorizeByGroup": false,
-  "kindSortOrder": ["Class", "Interface", "TypeAlias", "Function", "Variable"],
+  "defaultCategory": "Other",
+  "categoryOrder": [
+    "Getting Started",
+    "Guides",
+    "Client",
+    "Configuration",
+    "Inboxes",
+    "Emails & Extraction",
+    "Email Models",
+    "Usage & Quotas",
+    "API Keys",
+    "Errors",
+    "Advanced",
+    "*"
+  ],
+  "sort": [
+    "documents-first",
+    "kind",
+    "instance-first",
+    "required-first",
+    "alphabetical-ignoring-documents"
+  ],
+
+  "validation": {
+    "notExported": true,
+    "invalidLink": true,
+    "invalidPath": true,
+    "rewrittenLink": true,
+    "notDocumented": false
+  },
+  "treatValidationWarningsAsErrors": false,
+
   "externalSymbolLinkMappings": {
     "typescript": {
-      "AbortSignal": "https://mozilla.org"
+      "AbortSignal": "https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal"
     }
   },
+
   "highlightLanguages": [
     "bash",
     "console",

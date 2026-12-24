@@ -4,6 +4,8 @@ export type { Address };
 
 /**
  * Represents a provisioned ephemeral email inbox.
+ *
+ * @category Inboxes
  */
 export interface Inbox {
   /** Unique inbox identifier. */
@@ -14,6 +16,8 @@ export interface Inbox {
 
 /**
  * One-time password or verification code extracted from an email body.
+ *
+ * @category Email Models
  */
 export interface ExtractedOtp {
   /** Extracted verification code string. */
@@ -26,6 +30,8 @@ export interface ExtractedOtp {
 
 /**
  * Primary call-to-action link or button detected within an email.
+ *
+ * @category Email Models
  */
 export interface ExtractedAction {
   /** Visible anchor text or button label. */
@@ -36,6 +42,8 @@ export interface ExtractedAction {
 
 /**
  * Structured semantic entities automatically parsed from an email's content.
+ *
+ * @category Email Models
  */
 export interface ExtractedSemantics {
   /** Detected OTP or verification code, or `null` if none was found. */
@@ -48,6 +56,8 @@ export interface ExtractedSemantics {
 
 /**
  * Metadata describing a MIME attachment included in a parsed email.
+ *
+ * @category Email Models
  */
 export interface EmailAttachmentMeta {
   /** Original filename of the attachment, or `null` if unnamed. */
@@ -62,6 +72,8 @@ export interface EmailAttachmentMeta {
 
 /**
  * Normalized email message content, headers, attachments, and extracted semantics.
+ *
+ * @category Emails & Extraction
  */
 export interface ParsedEmailPayload {
   /** Unique message identifier. */
@@ -90,6 +102,8 @@ export interface ParsedEmailPayload {
 
 /**
  * Soft-limit warning attached when an inbox enters its message quota grace buffer.
+ *
+ * @category Usage & Quotas
  */
 export interface InboxQuotaWarningMeta {
   /** Machine-readable warning identifier. */
@@ -108,6 +122,8 @@ export interface InboxQuotaWarningMeta {
 
 /**
  * Envelope returned when retrieving or awaiting an email delivery.
+ *
+ * @category Emails & Extraction
  */
 export interface EmailDelivery {
   /** Unique message identifier. */
@@ -122,44 +138,57 @@ export interface EmailDelivery {
 
 /**
  * Configuration options for initializing `TestInboxClient`.
+ *
+ * @category Configuration
  */
 export interface TestInboxClientOptions {
   /** Base URL of the Mailtori API (e.g., `"https://api.mailtori.dev"`). */
   baseUrl: string;
   /** Secret API key used for Bearer token authentication. */
   apiKey: string;
-  /** Default HTTP request timeout in milliseconds. Defaults to `30000`. */
+  /**
+   * Default fetch timeout in milliseconds. Email-wait methods may override it.
+   *
+   * @defaultValue 30000
+   */
   timeoutMs?: number;
-  /** Custom Fetch API implementation for runtimes or testing environments without global `fetch`. */
+  /** Optional Fetch API implementation; defaults to `globalThis.fetch`. Useful for testing or custom transports. */
   fetch?: typeof globalThis.fetch;
 }
 
 /**
  * Options for long-polling an inbox with `TestInboxClient.waitForEmail`.
+ *
+ * @category Emails & Extraction
  */
 export interface WaitForEmailOptions {
-  /** Maximum server-side wait time in milliseconds before throwing `WaitTimeoutError`. */
+  /** Maximum server-side wait duration in milliseconds. Omit to use the API default. */
   timeout?: number;
   /** ISO-8601 timestamp; only emails received strictly after this time are matched. */
   since?: string;
-  /** Optional `AbortSignal` to cancel the pending HTTP request client-side. */
+  /** Optional signal to cancel the pending fetch. A rejected fetch is reported as `NETWORK_ERROR`. */
   signal?: AbortSignal;
 }
 
 /**
  * Options for {@link TestInboxClient.extract}.
+ *
+ * @category Emails & Extraction
  */
 export interface ExtractEmailOptions {
-  /** Optional long-poll wait duration (`"10s"`, `"500ms"`, or milliseconds `1`–`120000`). */
+  /** Optional wait duration in milliseconds or a string such as `"10s"` or `"500ms"`. Omit for immediate retrieval. The documented wait range is 1–120,000 ms; the API validates the value. */
   wait?: number | string;
-  /** Optional {@link AbortSignal} to cancel the request. */
+  /** Optional signal to cancel the pending fetch. A rejected fetch is reported as `NETWORK_ERROR`. */
   signal?: AbortSignal;
 }
 
 /**
  * Standard error response envelope returned by the API on non-2xx responses.
+ *
+ * @category Advanced
  */
 export interface ApiErrorEnvelope {
+  /** Error payload, when supplied by the API. */
   error?: {
     /** Machine-readable error code (e.g., `"EMAIL_TIMEOUT"`, `"CONCURRENCY_LIMIT_EXCEEDED"`). */
     code?: string;
@@ -172,56 +201,85 @@ export interface ApiErrorEnvelope {
 
 /**
  * Tenant account status, concurrency quotas, and optional per-inbox message usage metrics.
+ *
+ * @category Usage & Quotas
  */
 export interface TenantUsageSummary {
   /** Account metadata and billing state. */
   tenant: {
+    /** Tenant identifier. */
     id: string;
+    /** Tenant display name, or null if not set. */
     name: string | null;
+    /** Current account status returned by the API. */
     status: "active" | "suspended" | string;
+    /** Current billing status returned by the API. */
     billing_status: "active" | "past_due" | string;
+    /** Account creation timestamp, or null if unavailable. */
     created_at: string | null;
   };
   /** Concurrent active inbox/wait usage and limits. */
   concurrency: {
+    /** Number of currently active concurrent slots. */
     active: number;
+    /** Maximum allowed concurrent slots. */
     limit: number;
+    /** Currently available concurrent slots. */
     remaining: number;
   };
   /** Daily inbox creation quota and UTC reset window. */
   daily_inboxes: {
+    /** Number of inboxes created within the current quota period. */
     used: number;
+    /** Maximum number of inboxes allowed in the period. */
     limit: number;
+    /** Remaining inbox creation allowance. */
     remaining: number;
+    /** Timestamp at which the daily quota resets. */
     resets_at: string;
   };
   /** Active API key quota and remaining slots. */
   api_keys: {
+    /** Number of active API keys. */
     active: number;
+    /** Maximum allowed active API keys. */
     limit: number;
+    /** Remaining API key slots. */
     remaining: number;
   };
 
   /** Tenant-wide per-inbox message quota configuration. */
   messages_per_inbox: {
+    /** Base per-inbox message allowance. */
     limit: number;
+    /** Additional message allowance supplied by add-ons. */
     addon_slots: number;
+    /** Additional grace buffer configured by the API. */
     grace_buffer: number;
+    /** Absolute per-inbox message ceiling. */
     hard_limit: number;
   };
   /** Present when `inboxId` is passed to `getUsage()`. */
   inbox?: {
+    /** Identifier of the requested inbox. */
     inbox_id: string;
+    /** Number of messages received by this inbox. */
     received_count: number;
+    /** Base message limit for this inbox. */
     limit: number;
+    /** Absolute hard limit including the grace buffer. */
     grace_limit: number;
+    /** Whether the inbox is operating above its base quota within the grace buffer. */
     in_grace_buffer: boolean;
+    /** Whether the API reports that the inbox has reached its hard stop. */
     hard_stopped: boolean;
   };
 }
 
 /**
  * Metadata summary for an existing API key (excludes the secret key material).
+ *
+ * @category API Keys
  */
 export interface ApiKeySummary {
   /** Unique API key identifier. */
@@ -244,6 +302,8 @@ export interface ApiKeySummary {
 
 /**
  * Newly issued API key record including the one-time plaintext secret.
+ *
+ * @category API Keys
  */
 export interface IssuedApiKey {
   /** Unique API key identifier. */
